@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bazaar IG Post Lookup</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f8fa;
+  --bg-card: #ffffff;
+  --border: #d1d9e0;
+  --border-light: #e8ecf0;
+  --text: #1f2328;
+  --text-dim: #656d76;
+  --text-bright: #0d1117;
+  --green: #1a7f37;
+  --green-bg: #dafbe1;
+  --blue: #0969da;
+  --blue-bg: #ddf4ff;
+  --purple: #8250df;
+  --purple-bg: #fbefff;
+  --orange: #bc4c00;
+  --orange-bg: #fff8c5;
+  --red: #cf222e;
+  --red-bg: #ffebe9;
+  --cyan: #0550ae;
+  --pink: #bf3989;
+  --yellow: #9a6700;
+  --summary-bg: #0d1117;
+  --summary-text: #c9d1d9;
+  --summary-dim: #8b949e;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ── SUMMARY SECTION (dark, clearly separated) ── */
+.summary-section {
+  background: var(--summary-bg);
+  color: var(--summary-text);
+  padding: 0 0 32px;
+  border-bottom: 4px solid var(--blue);
+}
+.terminal-bar {
+  background: #010409;
+  border-bottom: 1px solid #30363d;
+  padding: 10px 20px;
+  display: flex; align-items: center; gap: 12px;
+}
+.dots { display: flex; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot.r { background: #f85149; } .dot.y { background: #d29922; } .dot.g { background: #3fb950; }
+.terminal-title { color: #8b949e; font-size: 12px; flex: 1; text-align: center; }
+.terminal-title span { color: #3fb950; }
+
+.summary-inner { max-width: 1000px; margin: 0 auto; padding: 24px 16px 0; }
+
+.summary-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 2px;
+  color: #58a6ff; margin-bottom: 12px; font-weight: 600;
+}
+
+.header-block {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 8px; padding: 20px 24px; margin-bottom: 20px;
+}
+.prompt { color: #3fb950; } .cmd { color: #f0f6fc; font-weight: 600; }
+.flag { color: #bc8cff; } .str { color: #39d353; }
+.comment { color: #8b949e; font-style: italic; }
+.output-line { margin-top: 12px; padding-top: 12px; border-top: 1px solid #30363d; color: #8b949e; font-size: 12px; }
+.output-line .val { color: #3fb950; font-weight: 600; }
+
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.stat-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 16px; text-align: center; }
+.stat-box .label { font-size: 10px; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
+.stat-box .value { font-size: 22px; font-weight: 700; color: #3fb950; margin-top: 4px; }
+
+/* ── POSTS SECTION (light/white) ── */
+.posts-section {
+  background: var(--bg);
+}
+.posts-inner { max-width: 1000px; margin: 0 auto; padding: 28px 16px 60px; }
+
+.section-label {
+  font-size: 12px; color: var(--text-dim); margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.section-label .count { color: var(--blue); }
+
+.post-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 20px; overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.post-card:hover { border-color: var(--blue); box-shadow: 0 2px 8px rgba(9,105,218,0.1); }
+
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid var(--border-light);
+  background: #f0f3f6; flex-wrap: wrap; gap: 8px;
+}
+.card-index { color: var(--text-dim); font-size: 11px; }
+.card-index span { color: var(--blue); font-weight: 600; }
+.card-code { font-weight: 600; color: var(--purple); font-size: 13px; }
+.card-type {
+  font-size: 10px; padding: 3px 10px; border-radius: 10px;
+  background: var(--green-bg); color: var(--green);
+  text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+}
+
+.card-content { display: flex; gap: 0; }
+
+.card-img-wrap {
+  width: 280px; min-width: 280px; min-height: 280px;
+  background: #e8ecf0; position: relative; overflow: hidden;
+  border-right: 1px solid var(--border-light);
+}
+.card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-img-wrap .img-placeholder {
+  width: 100%; height: 100%; min-height: 280px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-dim); font-size: 11px; text-align: center;
+  padding: 20px; flex-direction: column; gap: 8px;
+}
+.card-img-wrap .img-placeholder .icon { font-size: 32px; opacity: 0.3; }
+
+.card-body { flex: 1; padding: 16px; min-width: 0; }
+
+.code-block { font-size: 12px; line-height: 1.8; background: #f6f8fa; border-radius: 6px; padding: 12px 14px; border: 1px solid var(--border-light); }
+.code-block .line { display: flex; gap: 8px; }
+.code-block .line-num { color: var(--text-dim); min-width: 20px; text-align: right; user-select: none; opacity: 0.4; }
+.code-block .key { color: var(--purple); }
+.code-block .sep { color: var(--text-dim); }
+.code-block .val-str { color: var(--green); }
+.code-block .val-num { color: var(--orange); font-weight: 600; }
+
+.card-metrics {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; background: var(--border-light); margin-top: 14px;
+  border-radius: 6px; overflow: hidden; border: 1px solid var(--border-light);
+}
+.metric { background: var(--bg-card); padding: 8px 10px; text-align: center; }
+.metric .m-val { font-size: 14px; font-weight: 700; color: var(--text-bright); }
+.metric .m-label { font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+.card-caption {
+  margin-top: 12px; padding: 10px 12px;
+  background: #f0f3f6; border-radius: 6px;
+  border-left: 3px solid var(--blue);
+  color: var(--text-dim); font-size: 11px; line-height: 1.6;
+  font-family: 'Inter', sans-serif;
+  white-space: pre-wrap; word-break: break-word;
+  max-height: 80px; overflow-y: auto;
+}
+
+
+.missing-block {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-left: 4px solid var(--red); border-radius: 8px;
+  padding: 16px 20px; margin-top: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.missing-block h3 { color: var(--red); font-size: 12px; margin-bottom: 10px; }
+.missing-block .keyword { color: var(--pink); }
+.missing-block .fn { color: var(--blue); }
+.missing-block .code div { margin-bottom: 4px; }
+.missing-block .comment { color: var(--text-dim); font-style: italic; }
+
+@media (max-width: 700px) {
+  .card-content { flex-direction: column; }
+  .card-img-wrap { width: 100%; min-width: unset; min-height: 200px; border-right: none; border-bottom: 1px solid var(--border-light); }
+  .stats-row { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SUMMARY SECTION (dark background) ══ -->
+<div class="summary-section">
+  <div class="terminal-bar">
+    <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+    <div class="terminal-title"><span>bazaar@</span>iconosquare-lookup <span>~</span> /ig-posts</div>
+  </div>
+  <div class="summary-inner">
+    <div class="summary-label">&#9608; Summary</div>
+    <div class="header-block">
+      <div><span class="prompt">$</span> <span class="cmd">lookup</span> <span class="flag">--source</span> <span class="str">"bazaarindonesia"</span> <span class="flag">--match</span> <span class="str">"unique_post_ids"</span> <span class="flag">--with-media</span></div>
+      <div class="output-line">
+        <span class="comment">// queried 1,311 rows (2026) + 1,107 rows (2025) from Iconosquare exports</span><br>
+        <span class="comment">// matched: </span><span class="val">16</span> <span class="comment">posts &middot; missing: </span><span class="val">0</span> <span class="comment">posts &middot; generated: 2026-12-05</span>
+      </div>
+    </div>
+    <div class="stats-row" id="stats-row"></div>
+  </div>
+</div>
+
+<!-- ══ POSTS SECTION (white background) ══ -->
+<div class="posts-section">
+  <div class="posts-inner">
+    <div class="section-label">&#9654; Post Results <span class="count">[16]</span></div>
+    <div id="posts-container"></div>
+    <div class="missing-block" id="missing-block"></div>
+  </div>
+</div>
+
+<script>
+const posts = [
+  { code:"DK1as59PpuT", date:"2025-06-13 15:41:42", type:"Post", caption:"Its official, Dua Lipa (@dualipa) and #CallumTurner just got engaged! After months of rumors, the pop icon has finally confirmed that the new it couple is planning to tie the knot. Congratulations to ", engagement:2, likes:2, comments:0, saves:13, shares:0, reach:0, ig_url:"https://www.instagram.com/p/DK1as59PpuT/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-17923785027082913.jpg" },
+  { code:"DMVFIHWPUVX", date:"2025-07-20 19:20:16", type:"Post", caption:"Congratulations to the newlyweds, @charli_xcx and #GeorgeDaniel! 💍 \nIn true Brat fashion, Charli skipped tradition in an off-the-shoulder @viviennewestwood mini, complete with a sculpted corset, tulle", engagement:2, likes:2, comments:0, saves:13, shares:0, reach:0, ig_url:"https://www.instagram.com/p/DMVFIHWPUVX/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18076380157767602.jpg" },
+  { code:"DQ4TOrAD4pB", date:"2025-11-10 21:42:30", type:"Post", caption:"Dibalut kemewahan bergaya Hollywood, @krisjenner merayakan usia ke-70 lewat pesta bertema James Bond yang megah. Malam penuh bintang ini turut dihadiri para ikon seperti @coreygamble, @jeffbezos, laur", engagement:3, likes:3, comments:0, saves:39, shares:0, reach:0, ig_url:"https://www.instagram.com/p/DQ4TOrAD4pB/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-17888965566386454.jpg" },
+  { code:"DTPtvOkj14t", date:"2026-01-08 16:59:27", type:"Carousel", caption:"Lagi-lagi, @haileybieber membuktikan gaya serba hitam tak pernah membosankan, mantel bertekstur jadi kunci tampilan yang simpel tapi tetap terlihat mewah.", engagement:55, likes:51, comments:0, saves:4, shares:0, reach:3168, ig_url:"https://www.instagram.com/p/DTPtvOkj14t/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-17934424782149610.jpg" },
+  { code:"DTSk9LFD1mF", date:"2026-01-09 19:40:26", type:"Carousel", caption:"Aktor @heatedrivalrycrave, @hudsonwilliamsofficial hadir di premiere series Industry Season 4 dengan jaket kulit, menyuguhkan tampilan yang edgy.", engagement:3383, likes:2866, comments:174, saves:129, shares:214, reach:16345, ig_url:"https://www.instagram.com/p/DTSk9LFD1mF/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18104684413775728.jpg" },
+  { code:"DZOTBZ5jzkM", date:"2026-06-06 06:55:08", type:"Carousel", caption:"Ciao, Sicily! Dua Lipa & Callum Turner’s Italian Wedding Weekend has begun! 👀\n\nAfter legally tying the knot in London, @dualipa and Callum Turner have touched down in Italy.", engagement:731, likes:675, comments:0, saves:16, shares:40, reach:8494, ig_url:"https://www.instagram.com/p/DZOTBZ5jzkM/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18012456947907038.jpg" },
+  { code:"DaW30aujx81", date:"2026-07-04 11:21:59", type:"Carousel", caption:"@taylorswift and @killatrav’s New York City wedding brought together a familiar circle of friends, collaborators, and A-list names to celebrate the couple’s big day.", engagement:1855, likes:1660, comments:12, saves:68, shares:115, reach:18425, ig_url:"https://www.instagram.com/p/DaW30aujx81/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18121266640783803.jpg" },
+  { code:"DasWBPtD7TI", date:"2026-07-12 19:29:56", type:"Carousel", caption:"Fresh off their wedding, @dualipa and Callum Turner were spotted enjoying a low-key dinner date in New York City.", engagement:526, likes:477, comments:4, saves:30, shares:15, reach:9587, ig_url:"https://www.instagram.com/p/DasWBPtD7TI/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-17956794599983212.jpg" },
+  { code:"Da-eUSmj-Cg", date:"2026-07-19 20:28:46", type:"Carousel", caption:"@trumanblack and @gabbriette are officially married. The couple exchanged vows at @madonna’s former Los Angeles estate, surrounded by family, friends, and a star-studded guest list.", engagement:2650, likes:2279, comments:10, saves:127, shares:234, reach:37226, ig_url:"https://www.instagram.com/p/Da-eUSmj-Cg/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18109374742801396.jpg" },
+  { code:"DbUrPDRj6jx", date:"2026-07-28 11:24:56", type:"Carousel", caption:"Inspired by one of Christian Dior’s most iconic haute couture creations, the @dior Cigale has quickly become fashion’s newest favorite.", engagement:4889, likes:3640, comments:295, saves:147, shares:807, reach:45558, ig_url:"https://www.instagram.com/p/DbUrPDRj6jx/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-17898700056519539.jpg" },
+  { code:"DbsJNQrDxuF", date:"2026-08-06 14:09:22", type:"Carousel", caption:"@billieeilish is officially entering her movie star era. 🎬\n\nThe Grammy and Oscar-winning artist has been spotted on the set of The Bell Jar, marking her feature film debut.", engagement:261, likes:236, comments:1, saves:12, shares:12, reach:4127, ig_url:"https://www.instagram.com/p/DbsJNQrDxuF/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18015551777873276.jpg" },
+  { code:"DcLUdjvD0h0", date:"2026-08-18 16:44:10", type:"Carousel", caption:"@jordynwoods and @karltowns officially said “I do” in Malibu, and the guest list was basically a who’s who. 🤍✨\n\nFrom their famous friends dressed in black-tie best to the late-night In-N-Out and “Marr”", engagement:1918, likes:1529, comments:84, saves:49, shares:256, reach:14509, ig_url:"https://www.instagram.com/p/DcLUdjvD0h0/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18097811627342947.jpg" },
+  { code:"DcxpxoxD0jW", date:"2026-09-02 14:01:33", type:"Carousel", caption:"@haileybieber brought a jolt of lime green to @finneas and @claudiasulewski’s wedding, stepping out in a vintage @versace dress from the Spring/Summer 1998 collection.", engagement:544, likes:531, comments:2, saves:8, shares:3, reach:12436, ig_url:"https://www.instagram.com/p/DcxpxoxD0jW/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18103570667170785.jpg" },
+  { code:"DdDVwZ6jwP_", date:"2026-09-09 10:52:57", type:"Carousel", caption:"@celinedion is back in Paris, and naturally, she’s already serving looks. The singer stepped out in a gray @dior blazer by Jonathan Anderson.", engagement:132, likes:122, comments:1, saves:3, shares:6, reach:1902, ig_url:"https://www.instagram.com/p/DdDVwZ6jwP_/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18110610076871662.jpg" },
+  { code:"DdEHfS-j5oD", date:"2026-09-09 18:07:32", type:"Carousel", caption:"@selenagomez went all in on leather for a dinner out in Los Angeles. The singer wore a cropped leather top with a black leather skirt, black pumps, gold earrings and tinted sunglasses.", engagement:162, likes:152, comments:2, saves:4, shares:4, reach:2474, ig_url:"https://www.instagram.com/p/DdEHfS-j5oD/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18389240491205154.jpg" },
+  { code:"Dd27FYXD2vr", date:"2026-09-29 11:40:24", type:"Carousel", caption:"@kendalljenner and #JacobElordi step out together in Paris, holding hands during a night out ahead of #ParisFashionWeek.", engagement:740, likes:667, comments:3, saves:22, shares:48, reach:10357, ig_url:"https://www.instagram.com/p/Dd27FYXD2vr/", media_url:"https://cdn.iconosquare.com/instagram_medias/1054869/instagram-medias-18245286679312076.jpg" }
+];
+const missing = [];
+
+function fmt(n){ return n.toLocaleString('en-US'); }
+
+const totals = posts.reduce((a,p)=>{ a.eng+=p.engagement; a.likes+=p.likes; a.comments+=p.comments; a.reach+=p.reach; return a; },{eng:0,likes:0,comments:0,reach:0});
+
+document.getElementById('stats-row').innerHTML = `
+  <div class="stat-box"><div class="label">Posts Found</div><div class="value">${posts.length}</div></div>
+  <div class="stat-box"><div class="label">Total Engagement</div><div class="value" style="color:#58a6ff">${fmt(totals.eng)}</div></div>
+  <div class="stat-box"><div class="label">Total Likes</div><div class="value" style="color:#d29922">${fmt(totals.likes)}</div></div>
+  <div class="stat-box"><div class="label">Total Comments</div><div class="value" style="color:#f778ba">${fmt(totals.comments)}</div></div>
+  <div class="stat-box"><div class="label">Total Reach</div><div class="value">${fmt(totals.reach)}</div></div>
+  <div class="stat-box"><div class="label">Not Found</div><div class="value" style="color:#f85149">${missing.length}</div></div>`;
+
+const c = document.getElementById('posts-container');
+posts.forEach((p,i)=>{
+  const er = p.reach>0?((p.engagement/p.reach)*100).toFixed(2):'0.00';
+  c.innerHTML += `
+  <div class="post-card">
+    <div class="card-header">
+      <div class="card-index"><span>post[${i}]</span></div>
+      <div class="card-code">"${p.code}"</div>
+      <div class="card-type">${p.type}</div>
+    </div>
+    <div class="card-content">
+      <div class="card-img-wrap">
+        <img src="${p.media_url}" alt="${p.code}" loading="lazy"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="img-placeholder" style="display:none">
+          <div class="icon">&#128247;</div>
+          <div>image blocked<br><a href="${p.media_url}" target="_blank" rel="noopener" style="color:var(--blue);font-size:10px">open in new tab</a></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="code-block">
+          <div class="line"><span class="line-num">1</span><span class="key">date</span><span class="sep">:</span> <span class="val-str">"${p.date}"</span></div>
+          <div class="line"><span class="line-num">2</span><span class="key">type</span><span class="sep">:</span> <span class="val-str">"${p.type}"</span></div>
+          <div class="line"><span class="line-num">3</span><span class="key">engagement</span><span class="sep">:</span> <span class="val-num">${fmt(p.engagement)}</span></div>
+          <div class="line"><span class="line-num">4</span><span class="key">likes</span><span class="sep">:</span> <span class="val-num">${fmt(p.likes)}</span></div>
+          <div class="line"><span class="line-num">5</span><span class="key">comments</span><span class="sep">:</span> <span class="val-num">${fmt(p.comments)}</span></div>
+          <div class="line"><span class="line-num">6</span><span class="key">saves</span><span class="sep">:</span> <span class="val-num">${fmt(p.saves)}</span></div>
+          <div class="line"><span class="line-num">7</span><span class="key">shares</span><span class="sep">:</span> <span class="val-num">${fmt(p.shares)}</span></div>
+          <div class="line"><span class="line-num">8</span><span class="key">reach</span><span class="sep">:</span> <span class="val-num">${fmt(p.reach)}</span></div>
+          <div class="line"><span class="line-num">9</span><span class="key">eng_rate</span><span class="sep">:</span> <span class="val-num">${er}%</span></div>
+        </div>
+        <div class="card-metrics">
+          <div class="metric"><div class="m-val">${fmt(p.likes)}</div><div class="m-label">Likes</div></div>
+          <div class="metric"><div class="m-val">${fmt(p.comments)}</div><div class="m-label">Comments</div></div>
+          <div class="metric"><div class="m-val">${fmt(p.saves)}</div><div class="m-label">Saves</div></div>
+          <div class="metric"><div class="m-val">${fmt(p.shares)}</div><div class="m-label">Shares</div></div>
+          <div class="metric"><div class="m-val">${fmt(p.reach)}</div><div class="m-label">Reach</div></div>
+          <div class="metric"><div class="m-val">${er}%</div><div class="m-label">ER</div></div>
+        </div>
+        <div class="card-caption">${p.caption}</div>
+      </div>
+    </div>
+  </div>`;
+});
+
+if(missing.length > 0) {
+  document.getElementById('missing-block').innerHTML = `
+    <h3>// ERROR: ${missing.length} post IDs not found in dataset</h3>
+    <div class="code">${missing.map(m=>`<div><span class="keyword">throw</span> <span class="fn">PostNotFound</span>(<span style="color:var(--orange)">"${m}"</span>)  <span class="comment">// not in Iconosquare export range</span></div>`).join('')}</div>`;
+} else {
+  document.getElementById('missing-block').style.borderLeftColor = 'var(--green)';
+  document.getElementById('missing-block').innerHTML = `<h3 style="color:var(--green)">// ALL 16 POST IDs MATCHED SUCCESSFULLY</h3><div class="code"><span class="comment">// sources: bazaarindonesia 2026 (13 posts) + bazaarindonesia 2025 (3 posts)</span></div>`;
+}
+</script>
+</body>
+</html>
